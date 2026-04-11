@@ -1,7 +1,5 @@
 
 
-
-
 // import React, { useMemo, useState } from "react";
 // import { useLocation, useNavigate } from "react-router-dom";
 // import {
@@ -47,7 +45,7 @@
 //   return (
 //     <div className="border border-[#dbe7ff] bg-[#f8fbff] p-4">
 //       <div className="flex items-start gap-3">
-//         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0f1535] text-white">
+//         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1d4ed8] text-white">
 //           {icon}
 //         </div>
 //         <div>
@@ -58,6 +56,7 @@
 //     </div>
 //   );
 // }
+
 // function StepCircle({ active, completed, label, onClick }) {
 //   return (
 //     <button
@@ -85,21 +84,41 @@
 //     </button>
 //   );
 // }
+
 // export default function PaymentPage() {
 //   const location = useLocation();
 //   const navigate = useNavigate();
 
 //   const paymentData = location.state || {};
-//   const fromCart = Boolean(paymentData.fromCart);
+
+//   const fromCart =
+//     Boolean(paymentData.fromCart) ||
+//     (Array.isArray(paymentData.cartItems) && paymentData.cartItems.length > 0);
 
 //   const [paymentMethod, setPaymentMethod] = useState("card");
-//   const cartItems = useMemo(() => getCartItems(), []);
+
+//   const cartItems = useMemo(() => {
+//     if (Array.isArray(paymentData.cartItems) && paymentData.cartItems.length > 0) {
+//       return paymentData.cartItems;
+//     }
+//     return getCartItems();
+//   }, [paymentData.cartItems]);
+
+//   const loggedInUser = useMemo(() => {
+//     try {
+//       return JSON.parse(localStorage.getItem("user") || "{}");
+//     } catch {
+//       return {};
+//     }
+//   }, []);
 
 //   const [buyerInfo, setBuyerInfo] = useState({
-//     firstName: "",
-//     lastName: "",
-//     email: localStorage.getItem("loggedInUserEmail") || "",
-//     phone: "",
+//     firstName: loggedInUser.name ? loggedInUser.name.split(" ")[0] : "",
+//     lastName: loggedInUser.name
+//       ? loggedInUser.name.split(" ").slice(1).join(" ")
+//       : "",
+//     email: loggedInUser.email || "",
+//     phone: loggedInUser.mobile || "",
 //     address: "",
 //     state: "",
 //     zip: "",
@@ -108,7 +127,7 @@
 //   });
 
 //   const [formData, setFormData] = useState({
-//     cardName: localStorage.getItem("loggedInUserName") || "",
+//     cardName: loggedInUser.name || "",
 //     cardNumber: "",
 //     cvv: "",
 //     month: "",
@@ -121,17 +140,32 @@
 //     : paymentData.title || "Selected Product";
 
 //   const subtotal = useMemo(() => {
+//     if (typeof paymentData.subtotal === "number") {
+//       return paymentData.subtotal;
+//     }
+
 //     if (fromCart) {
 //       return cartItems.reduce(
 //         (sum, item) => sum + getNumericPrice(item.price) * (item.quantity || 1),
 //         0
 //       );
 //     }
-//     return getNumericPrice(paymentData.price);
-//   }, [fromCart, cartItems, paymentData.price]);
 
-//   const platformFee = subtotal > 0 ? 29 : 0;
-//   const totalAmount = subtotal + platformFee;
+//     return getNumericPrice(paymentData.price);
+//   }, [paymentData.subtotal, fromCart, cartItems, paymentData.price]);
+
+//   const platformFee =
+//     typeof paymentData.platformFee === "number"
+//       ? paymentData.platformFee
+//       : subtotal > 0
+//       ? 29
+//       : 0;
+
+//   const totalAmount =
+//     typeof paymentData.total === "number"
+//       ? paymentData.total
+//       : subtotal + platformFee;
+
 //   const finalPrice = `₹ ${totalAmount.toFixed(2)}`;
 
 //   const handleBuyerChange = (e) => {
@@ -208,7 +242,12 @@
 //       purchased.includes(paymentData.itemKey)
 //     ) {
 //       alert("You already purchased this product");
-//       navigate("/buy-item");
+//       navigate("/profile", {
+//         state: {
+//           success: true,
+//           fromPayment: true,
+//         },
+//       });
 //       return;
 //     }
 
@@ -222,7 +261,8 @@
 //       window.dispatchEvent(new Event("purchasedUpdated"));
 //       window.dispatchEvent(new Event("cartUpdated"));
 
-//       navigate("/buy-item", {
+//       alert("Payment successful");
+//       navigate("/profile", {
 //         state: {
 //           success: true,
 //           fromPayment: true,
@@ -237,7 +277,8 @@
 
 //       window.dispatchEvent(new Event("purchasedUpdated"));
 
-//       navigate("/buy-item", {
+//       alert("Payment successful");
+//       navigate("/profile", {
 //         state: {
 //           success: true,
 //           fromPayment: true,
@@ -246,13 +287,12 @@
 //       return;
 //     }
 
-//     navigate("/buy-item");
+//     navigate("/profile");
 //   };
 
 //   return (
 //     <section className="min-h-screen bg-[#f4f7fb] py-8">
 //       <div className="mx-auto max-w-[1300px] px-4 sm:px-6">
-//         {/* Breadcrumb */}
 //         <div className="mb-6 flex flex-wrap items-center gap-2 text-sm font-medium text-slate-500">
 //           <span
 //             onClick={() => navigate("/")}
@@ -264,80 +304,82 @@
 //           <span>/</span>
 
 //           {fromCart ? (
-//   <>
-//     <span
-//       onClick={() => navigate("/cart")}
-//       className="cursor-pointer hover:text-[#e11d48]"
-//     >
-//       Cart
-//     </span>
+//             <>
+//               <span
+//                 onClick={() => navigate("/cart")}
+//                 className="cursor-pointer hover:text-[#e11d48]"
+//               >
+//                 Cart
+//               </span>
 
-//     <span>/</span>
+//               <span>/</span>
 
-//     <span className="font-semibold text-[#0f1535]">Payment</span>
-//   </>
-// ) : (
-//   <>
-//     <span
-//       onClick={() =>
-//         paymentData.itemKey
-//           ? navigate(`/dataset/${paymentData.itemKey}`)
-//           : navigate("/")
-//       }
-//       className="cursor-pointer hover:text-[#e11d48]"
-//     >
-//       {paymentData.title || "Product"}
-//     </span>
+//               <span className="font-semibold text-[#1d4ed8]">Payment</span>
+//             </>
+//           ) : (
+//             <>
+//               <span
+//                 onClick={() =>
+//                   paymentData.itemKey
+//                     ? navigate(`/dataset/${paymentData.itemKey}`)
+//                     : navigate("/")
+//                 }
+//                 className="cursor-pointer hover:text-[#e11d48]"
+//               >
+//                 {paymentData.title || "Product"}
+//               </span>
 
-//     <span>/</span>
+//               <span>/</span>
 
-//     <span className="font-semibold text-[#0f1535]">Payment</span>
-//   </>
-// )}
+//               <span className="font-semibold text-[#1d4ed8]">Payment</span>
+//             </>
+//           )}
 //         </div>
 
 //         <div className="rounded-2xl bg-white shadow-sm">
 //           <div className="border-b border-slate-200 px-4 py-6 sm:px-8">
 //             <div className="mx-auto flex max-w-[760px] items-center justify-between">
-//   <StepCircle
-//     completed={true}
-//     active={false}
-//     label="Summary"
-//     onClick={() =>
-//       paymentData.itemKey
-//         ? navigate(`/dataset/${paymentData.itemKey}`)
-//         : navigate("/")
-//     }
-//   />
+//               <StepCircle
+//                 completed={true}
+//                 active={false}
+//                 label="Summary"
+//                 onClick={() =>
+//                   fromCart
+//                     ? navigate("/cart")
+//                     : paymentData.itemKey
+//                     ? navigate(`/dataset/${paymentData.itemKey}`)
+//                     : navigate("/")
+//                 }
+//               />
 
-//   <StepCircle
-//     completed={true}
-//     active={false}
-//     label="Checkout"
-//     onClick={() => navigate("/cart")}
-//   />
+//               <StepCircle
+//                 completed={true}
+//                 active={false}
+//                 label="Checkout"
+//                 onClick={() => navigate("/cart")}
+//               />
 
-//   <StepCircle
-//     completed={false}
-//     active={true}
-//     label="Payment"
-//     onClick={() => navigate("/payment", { state: paymentData })}
-//   />
+//               <StepCircle
+//                 completed={false}
+//                 active={true}
+//                 label="Payment"
+//                 onClick={() => navigate("/payment", { state: paymentData })}
+//               />
 
-//   <StepCircle
-//     completed={false}
-//     active={false}
-//     label="Done"
-//     onClick={() => navigate("/")}
-//   />
-// </div>
+//               <StepCircle
+//                 completed={false}
+//                 active={false}
+//                 label="Done"
+//                 onClick={() => navigate("/profile")}
+//               />
+//             </div>
 //           </div>
 
 //           <form onSubmit={handlePayment} className="px-4 py-8 sm:px-8">
 //             <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
 //               <div>
 //                 <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-//                   <h2 className="text-2xl font-bold text-[#0f1535]">
+//                   <h2 className="text-2xl font-bold text-[#1d4ed8]">
 //                     Buyer Information
 //                   </h2>
 //                   <p className="mt-1 text-sm text-slate-500">
@@ -354,7 +396,7 @@
 //                         name="firstName"
 //                         value={buyerInfo.firstName}
 //                         onChange={handleBuyerChange}
-//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                       />
 //                     </div>
 
@@ -367,7 +409,7 @@
 //                         name="lastName"
 //                         value={buyerInfo.lastName}
 //                         onChange={handleBuyerChange}
-//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                       />
 //                     </div>
 
@@ -380,7 +422,7 @@
 //                         name="email"
 //                         value={buyerInfo.email}
 //                         onChange={handleBuyerChange}
-//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                       />
 //                     </div>
 
@@ -393,7 +435,7 @@
 //                         name="phone"
 //                         value={buyerInfo.phone}
 //                         onChange={handleBuyerChange}
-//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                       />
 //                     </div>
 
@@ -406,7 +448,7 @@
 //                         name="address"
 //                         value={buyerInfo.address}
 //                         onChange={handleBuyerChange}
-//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                       />
 //                     </div>
 
@@ -419,7 +461,7 @@
 //                         name="state"
 //                         value={buyerInfo.state}
 //                         onChange={handleBuyerChange}
-//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                       />
 //                     </div>
 
@@ -432,7 +474,7 @@
 //                         name="zip"
 //                         value={buyerInfo.zip}
 //                         onChange={handleBuyerChange}
-//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                       />
 //                     </div>
 
@@ -445,7 +487,7 @@
 //                         name="city"
 //                         value={buyerInfo.city}
 //                         onChange={handleBuyerChange}
-//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                         className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                       />
 //                     </div>
 
@@ -458,7 +500,7 @@
 //                         rows="4"
 //                         value={buyerInfo.note}
 //                         onChange={handleBuyerChange}
-//                         className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-[#0f1535]"
+//                         className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-[#1d4ed8]"
 //                         placeholder="Any special note or payment reference..."
 //                       />
 //                     </div>
@@ -470,7 +512,7 @@
 //                 <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
 //                   <div className="flex items-start justify-between gap-4">
 //                     <div>
-//                       <h2 className="text-2xl font-bold text-[#0f1535]">
+//                       <h2 className="text-2xl font-bold text-[#1d4ed8]">
 //                         Payment Method
 //                       </h2>
 //                       <p className="mt-1 text-sm text-slate-500">{orderTitle}</p>
@@ -495,7 +537,7 @@
 //                           : "border-slate-200 bg-white"
 //                       }`}
 //                     >
-//                       <CreditCard className="mx-auto h-7 w-7 text-[#0f1535]" />
+//                       <CreditCard className="mx-auto h-7 w-7 text-[#1d4ed8]" />
 //                       <p className="mt-2 text-sm font-semibold">Card</p>
 //                     </button>
 
@@ -508,7 +550,7 @@
 //                           : "border-slate-200 bg-white"
 //                       }`}
 //                     >
-//                       <Smartphone className="mx-auto h-7 w-7 text-[#0f1535]" />
+//                       <Smartphone className="mx-auto h-7 w-7 text-[#1d4ed8]" />
 //                       <p className="mt-2 text-sm font-semibold">UPI</p>
 //                     </button>
 
@@ -521,7 +563,7 @@
 //                           : "border-slate-200 bg-white"
 //                       }`}
 //                     >
-//                       <Landmark className="mx-auto h-7 w-7 text-[#0f1535]" />
+//                       <Landmark className="mx-auto h-7 w-7 text-[#1d4ed8]" />
 //                       <p className="mt-2 text-sm font-semibold">Bank</p>
 //                     </button>
 //                   </div>
@@ -538,7 +580,7 @@
 //                             name="cardName"
 //                             value={formData.cardName}
 //                             onChange={handlePaymentFieldChange}
-//                             className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                             className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                           />
 //                         </div>
 
@@ -552,7 +594,7 @@
 //                             value={formData.cardNumber}
 //                             onChange={handlePaymentFieldChange}
 //                             placeholder="0000 0000 0000 0000"
-//                             className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                             className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                           />
 //                         </div>
 
@@ -565,7 +607,7 @@
 //                             name="cvv"
 //                             value={formData.cvv}
 //                             onChange={handlePaymentFieldChange}
-//                             className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                             className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                           />
 //                         </div>
 
@@ -580,7 +622,7 @@
 //                               value={formData.month}
 //                               onChange={handlePaymentFieldChange}
 //                               placeholder="08"
-//                               className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                               className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                             />
 //                           </div>
 
@@ -594,7 +636,7 @@
 //                               value={formData.year}
 //                               onChange={handlePaymentFieldChange}
 //                               placeholder="2026"
-//                               className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                               className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                             />
 //                           </div>
 //                         </div>
@@ -612,7 +654,7 @@
 //                           value={formData.upiId}
 //                           onChange={handlePaymentFieldChange}
 //                           placeholder="example@upi"
-//                           className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#0f1535]"
+//                           className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
 //                         />
 //                       </div>
 //                     )}
@@ -625,7 +667,7 @@
 //                         <p className="mt-2 text-sm leading-6 text-slate-600">
 //                           Transfer the amount and add the transaction reference
 //                           in the note field. After confirmation, product access
-//                           will be available in your bought items page.
+//                           will be available in your profile or bought items section.
 //                         </p>
 //                       </div>
 //                     )}
@@ -640,7 +682,7 @@
 //                 </div>
 
 //                 <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-//                   <h3 className="text-lg font-bold text-[#0f1535]">
+//                   <h3 className="text-lg font-bold text-[#1d4ed8]">
 //                     Order Summary
 //                   </h3>
 
@@ -660,8 +702,8 @@
 //                                 Qty: {item.quantity || 1}
 //                               </p>
 //                             </div>
-//                             <p className="text-sm font-bold text-[#0f1535]">
-//                               {item.price}
+//                             <p className="text-sm font-bold text-[#1d4ed8]">
+//                               ₹ {(getNumericPrice(item.price) * (item.quantity || 1)).toFixed(2)}
 //                             </p>
 //                           </div>
 //                         ))
@@ -688,8 +730,8 @@
 //                               ? "Unlock full dataset"
 //                               : "Direct product purchase"}
 //                           </p>
-//                           <p className="mt-2 text-sm font-bold text-[#0f1535]">
-//                             {paymentData.price || "₹ 0.00"}
+//                           <p className="mt-2 text-sm font-bold text-[#1d4ed8]">
+//                             ₹ {getNumericPrice(paymentData.price).toFixed(2)}
 //                           </p>
 //                         </div>
 //                       </div>
@@ -724,7 +766,7 @@
 //           </form>
 //         </div>
 
-//         <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+//         {/* <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
 //           <BenefitCard
 //             icon={<Zap className="h-5 w-5" />}
 //             title="Fast Delivery"
@@ -745,11 +787,90 @@
 //             title="Support Ready"
 //             text="User-friendly purchase flow with clear order and payment support."
 //           />
-//         </div>
+//         </div> */}
 //       </div>
 //     </section>
 //   );
 // }
+
+
+
+
+// import React, { useMemo, useState } from "react";
+// import { useLocation, useNavigate } from "react-router-dom";
+// import {
+//   CreditCard,
+//   Smartphone,
+//   Landmark,
+//   CheckCircle2,
+// } from "lucide-react";
+// import { getCurrentUser } from "../utils/storage";
+
+// function getCartItems() {
+//   try {
+//     return JSON.parse(localStorage.getItem("cartItems") || "[]");
+//   } catch {
+//     return [];
+//   }
+// }
+
+// function setCartItems(items) {
+//   localStorage.setItem("cartItems", JSON.stringify(items));
+// }
+
+// function getUserBoughtKey(user) {
+//   if (!user?.email) return "bought_guest";
+//   return `bought_${user.email}`;
+// }
+
+// function getBoughtItemsByUser(user) {
+//   try {
+//     return JSON.parse(localStorage.getItem(getUserBoughtKey(user)) || "[]");
+//   } catch {
+//     return [];
+//   }
+// }
+
+// function setBoughtItemsByUser(user, items) {
+//   localStorage.setItem(getUserBoughtKey(user), JSON.stringify(items));
+//   localStorage.setItem("purchasedItems", JSON.stringify(items));
+// }
+
+// function getNumericPrice(price) {
+//   return Number(String(price || "0").replace(/[^\d.]/g, "")) || 0;
+// }
+
+// function StepCircle({ active, completed, label, onClick }) {
+//   return (
+//     <button
+//       type="button"
+//       onClick={onClick}
+//       className="flex flex-col items-center"
+//     >
+//       <div
+//         className={`flex h-10 w-10 items-center justify-center rounded-full border-2 ${
+//           completed || active
+//             ? "border-[#e11d48] bg-[#e11d48] text-white"
+//             : "border-slate-300 bg-white text-slate-400"
+//         }`}
+//       >
+//         {completed ? <CheckCircle2 className="h-5 w-5" /> : null}
+//       </div>
+
+//       <span
+//         className={`mt-2 text-xs font-semibold ${
+//           completed || active ? "text-slate-900" : "text-slate-400"
+//         }`}
+//       >
+//         {label}
+//       </span>
+//     </button>
+//   );
+// }
+
+
+
+
 
 
 
@@ -759,12 +880,9 @@ import {
   CreditCard,
   Smartphone,
   Landmark,
-  ShieldCheck,
-  Zap,
-  BadgeCheck,
-  RotateCcw,
   CheckCircle2,
 } from "lucide-react";
+import { getCurrentUser } from "../utils/storage";
 
 function getCartItems() {
   try {
@@ -778,15 +896,21 @@ function setCartItems(items) {
   localStorage.setItem("cartItems", JSON.stringify(items));
 }
 
-function getPurchasedItems() {
+function getUserBoughtKey(user) {
+  if (!user?.email) return "bought_guest";
+  return `bought_${user.email}`;
+}
+
+function getBoughtItemsByUser(user) {
   try {
-    return JSON.parse(localStorage.getItem("purchasedItems") || "[]");
+    return JSON.parse(localStorage.getItem(getUserBoughtKey(user)) || "[]");
   } catch {
     return [];
   }
 }
 
-function setPurchasedItems(items) {
+function setBoughtItemsByUser(user, items) {
+  localStorage.setItem(getUserBoughtKey(user), JSON.stringify(items));
   localStorage.setItem("purchasedItems", JSON.stringify(items));
 }
 
@@ -794,41 +918,25 @@ function getNumericPrice(price) {
   return Number(String(price || "0").replace(/[^\d.]/g, "")) || 0;
 }
 
-function BenefitCard({ icon, title, text }) {
-  return (
-    <div className="border border-[#dbe7ff] bg-[#f8fbff] p-4">
-      <div className="flex items-start gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#1d4ed8] text-white">
-          {icon}
-        </div>
-        <div>
-          <h3 className="text-sm font-bold text-slate-900">{title}</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-600">{text}</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function StepCircle({ active, completed, label, onClick }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-col items-center"
+      className="flex min-w-[58px] shrink-0 flex-col items-center text-center"
     >
       <div
-        className={`flex h-10 w-10 items-center justify-center rounded-full border-2 ${
+        className={`flex h-8 w-8 items-center justify-center rounded-full border-2 sm:h-10 sm:w-10 ${
           completed || active
             ? "border-[#e11d48] bg-[#e11d48] text-white"
             : "border-slate-300 bg-white text-slate-400"
         }`}
       >
-        {completed ? <CheckCircle2 className="h-5 w-5" /> : null}
+        {completed ? <CheckCircle2 className="h-4 w-4 sm:h-5 sm:w-5" /> : null}
       </div>
 
       <span
-        className={`mt-2 text-xs font-semibold ${
+        className={`mt-1 text-[10px] font-semibold leading-4 sm:mt-2 sm:text-xs ${
           completed || active ? "text-slate-900" : "text-slate-400"
         }`}
       >
@@ -858,6 +966,9 @@ export default function PaymentPage() {
   }, [paymentData.cartItems]);
 
   const loggedInUser = useMemo(() => {
+    const userFromStorage = getCurrentUser?.();
+    if (userFromStorage) return userFromStorage;
+
     try {
       return JSON.parse(localStorage.getItem("user") || "{}");
     } catch {
@@ -987,66 +1098,54 @@ export default function PaymentPage() {
     if (!validateBuyerInfo()) return;
     if (!validatePaymentInfo()) return;
 
-    const purchased = getPurchasedItems();
+    const user = loggedInUser;
+    const existingBoughtItems = getBoughtItemsByUser(user);
 
-    if (
-      !fromCart &&
-      paymentData.itemKey &&
-      purchased.includes(paymentData.itemKey)
-    ) {
-      alert("You already purchased this product");
-      navigate("/profile", {
-        state: {
-          success: true,
-          fromPayment: true,
-        },
-      });
-      return;
-    }
+    if (!fromCart) {
+      const singleItemId =
+        paymentData.itemKey || paymentData.id || paymentData.slug;
 
-    if (fromCart) {
-      const idsToAdd = cartItems.map((item) => item.id || item.slug);
-      const updatedPurchased = [...new Set([...purchased, ...idsToAdd])];
+      if (!singleItemId) {
+        alert("Product ID not found");
+        return;
+      }
 
-      setPurchasedItems(updatedPurchased);
-      setCartItems([]);
+      if (existingBoughtItems.includes(singleItemId)) {
+        alert("You already purchased this product");
+        navigate("/buy-items");
+        return;
+      }
 
-      window.dispatchEvent(new Event("purchasedUpdated"));
-      window.dispatchEvent(new Event("cartUpdated"));
-
-      alert("Payment successful");
-      navigate("/profile", {
-        state: {
-          success: true,
-          fromPayment: true,
-        },
-      });
-      return;
-    }
-
-    if (paymentData.itemKey) {
-      const updatedPurchased = [...new Set([...purchased, paymentData.itemKey])];
-      setPurchasedItems(updatedPurchased);
+      const updatedBoughtItems = [...new Set([...existingBoughtItems, singleItemId])];
+      setBoughtItemsByUser(user, updatedBoughtItems);
 
       window.dispatchEvent(new Event("purchasedUpdated"));
 
       alert("Payment successful");
-      navigate("/profile", {
-        state: {
-          success: true,
-          fromPayment: true,
-        },
-      });
+      navigate("/buy-items");
       return;
     }
 
-    navigate("/profile");
+    const idsToAdd = cartItems
+      .map((item) => item.id || item.itemKey || item.slug)
+      .filter(Boolean);
+
+    const updatedBoughtItems = [...new Set([...existingBoughtItems, ...idsToAdd])];
+
+    setBoughtItemsByUser(user, updatedBoughtItems);
+    setCartItems([]);
+
+    window.dispatchEvent(new Event("purchasedUpdated"));
+    window.dispatchEvent(new Event("cartUpdated"));
+
+    alert("Payment successful");
+    navigate("/buy-items");
   };
 
   return (
-    <section className="min-h-screen bg-[#f4f7fb] py-8">
-      <div className="mx-auto max-w-[1300px] px-4 sm:px-6">
-        <div className="mb-6 flex flex-wrap items-center gap-2 text-sm font-medium text-slate-500">
+    <section className="min-h-screen bg-[#f4f7fb] py-3 sm:py-6 lg:py-8">
+      <div className="mx-auto max-w-[1300px] px-2 sm:px-4 lg:px-6">
+        <div className="mb-4 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-slate-500 sm:mb-6 sm:gap-2 sm:text-sm">
           <span
             onClick={() => navigate("/")}
             className="cursor-pointer hover:text-[#e11d48]"
@@ -1077,7 +1176,7 @@ export default function PaymentPage() {
                     ? navigate(`/dataset/${paymentData.itemKey}`)
                     : navigate("/")
                 }
-                className="cursor-pointer hover:text-[#e11d48]"
+                className="max-w-[140px] cursor-pointer truncate hover:text-[#e11d48] sm:max-w-[220px] lg:max-w-none"
               >
                 {paymentData.title || "Product"}
               </span>
@@ -1089,9 +1188,9 @@ export default function PaymentPage() {
           )}
         </div>
 
-        <div className="rounded-2xl bg-white shadow-sm">
-          <div className="border-b border-slate-200 px-4 py-6 sm:px-8">
-            <div className="mx-auto flex max-w-[760px] items-center justify-between">
+        <div className="overflow-hidden rounded-[18px] bg-white shadow-sm sm:rounded-2xl">
+          <div className="border-b border-slate-200 px-2 py-4 sm:px-6 sm:py-6 lg:px-8">
+            <div className="mx-auto flex max-w-[760px] items-start justify-between gap-2 overflow-x-auto pb-1">
               <StepCircle
                 completed={true}
                 active={false}
@@ -1123,25 +1222,28 @@ export default function PaymentPage() {
                 completed={false}
                 active={false}
                 label="Done"
-                onClick={() => navigate("/profile")}
+                onClick={() => navigate("/buy-items")}
               />
             </div>
           </div>
 
-          <form onSubmit={handlePayment} className="px-4 py-8 sm:px-8">
-            <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
+          <form
+            onSubmit={handlePayment}
+            className="px-2 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8"
+          >
+            <div className="grid gap-4 md:gap-6 lg:grid-cols-[1.15fr_0.85fr] xl:grid-cols-[1.2fr_0.8fr] xl:gap-8">
               <div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-                  <h2 className="text-2xl font-bold text-[#1d4ed8]">
+                <div className="rounded-[18px] border border-slate-200 bg-white p-3 sm:rounded-2xl sm:p-5 lg:p-6">
+                  <h2 className="text-lg font-bold text-[#1d4ed8] sm:text-2xl">
                     Buyer Information
                   </h2>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="mt-1 text-xs text-slate-500 sm:text-sm">
                     Enter customer details for order confirmation
                   </p>
 
-                  <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  <div className="mt-4 grid gap-3 sm:mt-6 sm:gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                         First Name
                       </label>
                       <input
@@ -1149,12 +1251,12 @@ export default function PaymentPage() {
                         name="firstName"
                         value={buyerInfo.firstName}
                         onChange={handleBuyerChange}
-                        className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                        className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                         Last Name
                       </label>
                       <input
@@ -1162,12 +1264,12 @@ export default function PaymentPage() {
                         name="lastName"
                         value={buyerInfo.lastName}
                         onChange={handleBuyerChange}
-                        className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                        className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                       />
                     </div>
 
-                    <div>
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    <div className="sm:col-span-2">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                         Email
                       </label>
                       <input
@@ -1175,12 +1277,12 @@ export default function PaymentPage() {
                         name="email"
                         value={buyerInfo.email}
                         onChange={handleBuyerChange}
-                        className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                        className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                       />
                     </div>
 
-                    <div>
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                    <div className="sm:col-span-2">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                         Phone Number
                       </label>
                       <input
@@ -1188,12 +1290,12 @@ export default function PaymentPage() {
                         name="phone"
                         value={buyerInfo.phone}
                         onChange={handleBuyerChange}
-                        className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                        className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                         Address
                       </label>
                       <input
@@ -1201,12 +1303,12 @@ export default function PaymentPage() {
                         name="address"
                         value={buyerInfo.address}
                         onChange={handleBuyerChange}
-                        className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                        className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                         State
                       </label>
                       <input
@@ -1214,12 +1316,12 @@ export default function PaymentPage() {
                         name="state"
                         value={buyerInfo.state}
                         onChange={handleBuyerChange}
-                        className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                        className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                         ZIP Code
                       </label>
                       <input
@@ -1227,12 +1329,12 @@ export default function PaymentPage() {
                         name="zip"
                         value={buyerInfo.zip}
                         onChange={handleBuyerChange}
-                        className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                        className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                         City
                       </label>
                       <input
@@ -1240,12 +1342,12 @@ export default function PaymentPage() {
                         name="city"
                         value={buyerInfo.city}
                         onChange={handleBuyerChange}
-                        className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                        className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="mb-2 block text-sm font-semibold text-slate-700">
+                      <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                         Note
                       </label>
                       <textarea
@@ -1253,7 +1355,7 @@ export default function PaymentPage() {
                         rows="4"
                         value={buyerInfo.note}
                         onChange={handleBuyerChange}
-                        className="w-full rounded-lg border border-slate-300 px-4 py-3 text-sm outline-none focus:border-[#1d4ed8]"
+                        className="w-full min-w-0 rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-[#1d4ed8] sm:px-4"
                         placeholder="Any special note or payment reference..."
                       />
                     </div>
@@ -1261,71 +1363,74 @@ export default function PaymentPage() {
                 </div>
               </div>
 
-              <div className="space-y-6">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <h2 className="text-2xl font-bold text-[#1d4ed8]">
+              <div className="space-y-4 sm:space-y-6">
+                <div className="rounded-[18px] border border-slate-200 bg-white p-3 sm:rounded-2xl sm:p-5 lg:p-6">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <h2 className="text-lg font-bold text-[#1d4ed8] sm:text-2xl">
                         Payment Method
                       </h2>
-                      <p className="mt-1 text-sm text-slate-500">{orderTitle}</p>
+                      <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+                        {orderTitle}
+                      </p>
                     </div>
-                    <div className="rounded-xl bg-[#f1f5f9] px-4 py-3 text-right">
-                      <p className="text-xs font-semibold uppercase text-slate-500">
+
+                    <div className="w-full rounded-xl bg-[#f1f5f9] px-3 py-3 text-left sm:w-auto sm:min-w-[120px] sm:px-4 sm:text-right">
+                      <p className="text-[10px] font-semibold uppercase text-slate-500 sm:text-xs">
                         Total
                       </p>
-                      <p className="mt-1 text-xl font-bold text-[#e11d48]">
+                      <p className="mt-1 text-lg font-bold text-[#e11d48] sm:text-xl">
                         {finalPrice}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                  <div className="mt-4 grid grid-cols-1 gap-2 sm:mt-6 sm:grid-cols-3 sm:gap-3">
                     <button
                       type="button"
                       onClick={() => setPaymentMethod("card")}
-                      className={`rounded-xl border p-4 text-center ${
+                      className={`rounded-xl border p-3 text-center ${
                         paymentMethod === "card"
                           ? "border-[#e11d48] bg-rose-50"
                           : "border-slate-200 bg-white"
                       }`}
                     >
-                      <CreditCard className="mx-auto h-7 w-7 text-[#1d4ed8]" />
-                      <p className="mt-2 text-sm font-semibold">Card</p>
+                      <CreditCard className="mx-auto h-5 w-5 text-[#1d4ed8] sm:h-7 sm:w-7" />
+                      <p className="mt-1.5 text-xs font-semibold sm:mt-2 sm:text-sm">Card</p>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setPaymentMethod("upi")}
-                      className={`rounded-xl border p-4 text-center ${
+                      className={`rounded-xl border p-3 text-center ${
                         paymentMethod === "upi"
                           ? "border-[#e11d48] bg-rose-50"
                           : "border-slate-200 bg-white"
                       }`}
                     >
-                      <Smartphone className="mx-auto h-7 w-7 text-[#1d4ed8]" />
-                      <p className="mt-2 text-sm font-semibold">UPI</p>
+                      <Smartphone className="mx-auto h-5 w-5 text-[#1d4ed8] sm:h-7 sm:w-7" />
+                      <p className="mt-1.5 text-xs font-semibold sm:mt-2 sm:text-sm">UPI</p>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setPaymentMethod("bank")}
-                      className={`rounded-xl border p-4 text-center ${
+                      className={`rounded-xl border p-3 text-center ${
                         paymentMethod === "bank"
                           ? "border-[#e11d48] bg-rose-50"
                           : "border-slate-200 bg-white"
                       }`}
                     >
-                      <Landmark className="mx-auto h-7 w-7 text-[#1d4ed8]" />
-                      <p className="mt-2 text-sm font-semibold">Bank</p>
+                      <Landmark className="mx-auto h-5 w-5 text-[#1d4ed8] sm:h-7 sm:w-7" />
+                      <p className="mt-1.5 text-xs font-semibold sm:mt-2 sm:text-sm">Bank</p>
                     </button>
                   </div>
 
-                  <div className="mt-6">
+                  <div className="mt-4 sm:mt-6">
                     {paymentMethod === "card" && (
-                      <div className="grid gap-4 sm:grid-cols-2">
+                      <div className="grid gap-3 sm:gap-4 sm:grid-cols-2">
                         <div className="sm:col-span-2">
-                          <label className="mb-2 block text-sm font-semibold text-slate-700">
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                             Name on Card
                           </label>
                           <input
@@ -1333,12 +1438,12 @@ export default function PaymentPage() {
                             name="cardName"
                             value={formData.cardName}
                             onChange={handlePaymentFieldChange}
-                            className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                            className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                           />
                         </div>
 
                         <div className="sm:col-span-2">
-                          <label className="mb-2 block text-sm font-semibold text-slate-700">
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                             Card Number
                           </label>
                           <input
@@ -1347,12 +1452,12 @@ export default function PaymentPage() {
                             value={formData.cardNumber}
                             onChange={handlePaymentFieldChange}
                             placeholder="0000 0000 0000 0000"
-                            className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                            className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                           />
                         </div>
 
                         <div>
-                          <label className="mb-2 block text-sm font-semibold text-slate-700">
+                          <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                             CVV
                           </label>
                           <input
@@ -1360,13 +1465,13 @@ export default function PaymentPage() {
                             name="cvv"
                             value={formData.cvv}
                             onChange={handlePaymentFieldChange}
-                            className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                            className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                           />
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-2 gap-2 sm:gap-3">
                           <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700">
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                               Month
                             </label>
                             <input
@@ -1375,12 +1480,12 @@ export default function PaymentPage() {
                               value={formData.month}
                               onChange={handlePaymentFieldChange}
                               placeholder="08"
-                              className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                              className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                             />
                           </div>
 
                           <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700">
+                            <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                               Year
                             </label>
                             <input
@@ -1389,7 +1494,7 @@ export default function PaymentPage() {
                               value={formData.year}
                               onChange={handlePaymentFieldChange}
                               placeholder="2026"
-                              className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                              className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                             />
                           </div>
                         </div>
@@ -1398,7 +1503,7 @@ export default function PaymentPage() {
 
                     {paymentMethod === "upi" && (
                       <div>
-                        <label className="mb-2 block text-sm font-semibold text-slate-700">
+                        <label className="mb-1.5 block text-xs font-semibold text-slate-700 sm:mb-2 sm:text-sm">
                           UPI ID
                         </label>
                         <input
@@ -1407,20 +1512,20 @@ export default function PaymentPage() {
                           value={formData.upiId}
                           onChange={handlePaymentFieldChange}
                           placeholder="example@upi"
-                          className="h-12 w-full rounded-lg border border-slate-300 px-4 text-sm outline-none focus:border-[#1d4ed8]"
+                          className="h-10 w-full min-w-0 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-[#1d4ed8] sm:h-12 sm:px-4"
                         />
                       </div>
                     )}
 
                     {paymentMethod === "bank" && (
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 sm:p-4">
                         <p className="text-sm font-semibold text-slate-900">
                           Bank Transfer Details
                         </p>
-                        <p className="mt-2 text-sm leading-6 text-slate-600">
+                        <p className="mt-2 text-xs leading-5 text-slate-600 sm:text-sm sm:leading-6">
                           Transfer the amount and add the transaction reference
                           in the note field. After confirmation, product access
-                          will be available in your profile or bought items section.
+                          will be available in your bought items section.
                         </p>
                       </div>
                     )}
@@ -1428,34 +1533,34 @@ export default function PaymentPage() {
 
                   <button
                     type="submit"
-                    className="mt-6 flex h-12 w-full items-center justify-center rounded-xl bg-[#e11d48] px-6 text-sm font-bold text-white transition hover:bg-[#be123c]"
+                    className="mt-5 hidden h-10 w-full items-center justify-center rounded-xl bg-[#e11d48] px-4 text-sm font-bold text-white transition hover:bg-[#be123c] lg:flex lg:h-12 lg:px-6"
                   >
                     Place Order
                   </button>
                 </div>
 
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-                  <h3 className="text-lg font-bold text-[#1d4ed8]">
+                <div className="rounded-[18px] border border-slate-200 bg-white p-3 sm:rounded-2xl sm:p-5 lg:p-6">
+                  <h3 className="text-base font-bold text-[#1d4ed8] sm:text-lg">
                     Order Summary
                   </h3>
 
-                  <div className="mt-4 space-y-3">
+                  <div className="mt-3 space-y-3 sm:mt-4">
                     {fromCart ? (
                       cartItems.length > 0 ? (
                         cartItems.map((item, index) => (
                           <div
                             key={item.id || item.slug || index}
-                            className="flex items-center justify-between gap-3 rounded-xl bg-[#f8fafc] p-3"
+                            className="flex items-start justify-between gap-2 rounded-xl bg-[#f8fafc] p-3"
                           >
                             <div className="min-w-0">
                               <p className="truncate text-sm font-semibold text-slate-900">
                                 {item.title}
                               </p>
-                              <p className="mt-1 text-xs text-slate-500">
+                              <p className="mt-1 text-[11px] text-slate-500 sm:text-xs">
                                 Qty: {item.quantity || 1}
                               </p>
                             </div>
-                            <p className="text-sm font-bold text-[#1d4ed8]">
+                            <p className="shrink-0 text-sm font-bold text-[#1d4ed8]">
                               ₹ {(getNumericPrice(item.price) * (item.quantity || 1)).toFixed(2)}
                             </p>
                           </div>
@@ -1464,8 +1569,8 @@ export default function PaymentPage() {
                         <p className="text-sm text-slate-500">No cart items found.</p>
                       )
                     ) : (
-                      <div className="flex items-center gap-4 rounded-xl bg-[#f8fafc] p-4">
-                        <div className="h-20 w-20 overflow-hidden rounded-xl bg-slate-100">
+                      <div className="flex items-start gap-3 rounded-xl bg-[#f8fafc] p-3 sm:p-4">
+                        <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-slate-100 sm:h-20 sm:w-20">
                           {paymentData.image ? (
                             <img
                               src={paymentData.image}
@@ -1478,7 +1583,7 @@ export default function PaymentPage() {
                           <p className="text-sm font-semibold text-slate-900">
                             {paymentData.title || "Selected Product"}
                           </p>
-                          <p className="mt-1 text-xs text-slate-500">
+                          <p className="mt-1 text-[11px] text-slate-500 sm:text-xs">
                             {paymentData.mode === "preview-unlock"
                               ? "Unlock full dataset"
                               : "Direct product purchase"}
@@ -1491,7 +1596,7 @@ export default function PaymentPage() {
                     )}
                   </div>
 
-                  <div className="mt-5 border-t border-dashed border-slate-300 pt-4">
+                  <div className="mt-4 border-t border-dashed border-slate-300 pt-4 sm:mt-5">
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-slate-600">Subtotal</span>
                       <span className="font-medium text-slate-900">
@@ -1505,10 +1610,10 @@ export default function PaymentPage() {
                       </span>
                     </div>
                     <div className="mt-3 flex items-center justify-between">
-                      <span className="text-base font-bold text-slate-900">
+                      <span className="text-sm font-bold text-slate-900 sm:text-base">
                         Total
                       </span>
-                      <span className="text-lg font-bold text-[#e11d48]">
+                      <span className="text-base font-bold text-[#e11d48] sm:text-lg">
                         {finalPrice}
                       </span>
                     </div>
@@ -1516,31 +1621,32 @@ export default function PaymentPage() {
                 </div>
               </div>
             </div>
+
+            <div className="h-20 lg:hidden" />
           </form>
         </div>
+      </div>
 
-        {/* <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <BenefitCard
-            icon={<Zap className="h-5 w-5" />}
-            title="Fast Delivery"
-            text="Purchased data access is handled quickly and smoothly for your users."
-          />
-          <BenefitCard
-            icon={<ShieldCheck className="h-5 w-5" />}
-            title="Secure Checkout"
-            text="Your customers can use card, UPI, and bank transfer payment methods."
-          />
-          <BenefitCard
-            icon={<BadgeCheck className="h-5 w-5" />}
-            title="Verified Data"
-            text="Showcase trusted category-wise business data in a professional way."
-          />
-          <BenefitCard
-            icon={<RotateCcw className="h-5 w-5" />}
-            title="Support Ready"
-            text="User-friendly purchase flow with clear order and payment support."
-          />
-        </div> */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-3 py-3 shadow-[0_-8px_30px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">
+        <div className="mx-auto flex max-w-[1300px] items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              Total
+            </p>
+            <p className="truncate text-lg font-bold text-[#e11d48]">
+              {finalPrice}
+            </p>
+          </div>
+
+          <button
+            type="submit"
+            form={undefined}
+            onClick={handlePayment}
+            className="flex h-11 min-w-[150px] items-center justify-center rounded-xl bg-[#e11d48] px-5 text-sm font-bold text-white transition hover:bg-[#be123c]"
+          >
+            Place Order
+          </button>
+        </div>
       </div>
     </section>
   );
