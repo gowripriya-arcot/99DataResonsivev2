@@ -737,14 +737,14 @@ function CategoryCard({
 
         <div
           className={`absolute inset-x-0 bottom-0 z-10 ${
-            compact ? "p-3" : "p-4 sm:p-5"
+            compact ? "p-3" : "p-3 sm:p-4 md:p-5"
           } ${contentClassName}`}
         >
           <h3
             className={`text-left font-semibold text-white ${
               compact
                 ? "line-clamp-2 text-[12px] leading-4"
-                : "line-clamp-2 text-[14px] leading-5 sm:text-[15px] md:text-[16px] lg:text-[14px] xl:text-[15px]"
+                : "line-clamp-2 text-[13px] leading-5 sm:text-[14px] md:text-[15px] lg:text-[14px] xl:text-[15px]"
             } ${titleClassName}`}
           >
             {item.title}
@@ -752,7 +752,7 @@ function CategoryCard({
 
           <p
             className={`mt-1 text-left font-semibold uppercase tracking-[0.16em] text-white/85 ${
-              compact ? "text-[7px]" : "text-[8px] sm:text-[9px] md:text-[10px]"
+              compact ? "text-[7px]" : "text-[7px] sm:text-[8px] md:text-[9px]"
             } ${subtitleClassName}`}
           >
             {item.subtitle}
@@ -844,9 +844,9 @@ function MobileStackSlider() {
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-[330px]">
+    <div className="relative mx-auto w-full max-w-[300px]">
       <div
-        className="relative h-[360px] w-full overflow-hidden"
+        className="relative h-[330px] w-full overflow-hidden"
         onWheel={handleWheel}
         onMouseDown={(e) => handleStart(e.clientX)}
         onMouseMove={(e) => handleMove(e.clientX)}
@@ -856,7 +856,7 @@ function MobileStackSlider() {
         onTouchMove={(e) => handleMove(e.touches[0].clientX)}
         onTouchEnd={handleEnd}
       >
-        <div className="absolute right-0 top-[22px] z-0 h-[292px] w-[82%] overflow-hidden rounded-[22px] opacity-25">
+        <div className="absolute right-0 top-[22px] z-0 h-[270px] w-[82%] overflow-hidden rounded-[22px] opacity-25">
           <CategoryCard
             item={categories[thirdIndex]}
             compact
@@ -867,7 +867,7 @@ function MobileStackSlider() {
           />
         </div>
 
-        <div className="absolute right-[10px] top-[12px] z-10 h-[308px] w-[86%] overflow-hidden rounded-[22px] opacity-55">
+        <div className="absolute right-[10px] top-[12px] z-10 h-[286px] w-[86%] overflow-hidden rounded-[22px] opacity-55">
           <CategoryCard
             item={categories[nextIndex]}
             compact
@@ -878,12 +878,12 @@ function MobileStackSlider() {
           />
         </div>
 
-        <div className="absolute left-0 top-0 z-20 h-[326px] w-[92%] overflow-hidden rounded-[22px]">
+        <div className="absolute left-0 top-0 z-20 h-[304px] w-[92%] overflow-hidden rounded-[22px]">
           <CategoryCard
             item={categories[currentIndex]}
             className="rounded-[22px]"
             contentClassName="pb-5"
-            titleClassName="text-[18px] leading-[1.15]"
+            titleClassName="text-[17px] leading-[1.15]"
             subtitleClassName="mt-2 text-[10px] tracking-[0.18em]"
           />
         </div>
@@ -911,11 +911,11 @@ function MobileStackSlider() {
 function CategoriesRow() {
   return (
     <div className="overflow-x-auto pb-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden lg:overflow-x-visible">
-      <div className="flex min-w-max gap-4 md:gap-5 lg:min-w-0 lg:w-full lg:gap-4 xl:gap-5">
+      <div className="flex min-w-max gap-3 sm:gap-4 md:gap-4 lg:min-w-0 lg:w-full lg:gap-4 xl:gap-5">
         {categories.map((item) => (
           <div
             key={item.slug}
-            className="w-[190px] flex-shrink-0 sm:w-[205px] md:w-[220px] lg:w-1/5 lg:flex-shrink lg:min-w-0"
+            className="w-[165px] flex-shrink-0 sm:w-[185px] md:w-[200px] lg:w-1/5 lg:flex-shrink lg:min-w-0"
           >
             <div className="aspect-[3/4] w-full overflow-hidden rounded-[22px]">
               <CategoryCard
@@ -935,12 +935,8 @@ export default function CategoriesSection() {
   return (
     <section className="py-8 sm:py-10 lg:py-12">
       <div className="mx-auto max-w-[1350px] px-4 sm:px-5 md:px-6 lg:px-4 xl:px-6">
-        <div className="mb-6 flex flex-col gap-3 sm:mb-8 sm:gap-4 lg:mb-10">
-          <div className="inline-flex w-fit items-center rounded-full bg-[#eef2ff] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#4338ca] sm:text-[12px]">
-            Explore Categories
-          </div>
-
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="mb-6 flex flex-col gap-3 text-center sm:mb-8 sm:gap-4 lg:mb-10">
+          <div className="flex flex-col items-center gap-3">
             <div>
               <h1 className="text-[24px] font-bold leading-tight text-[#1f2340] sm:text-[30px] lg:text-[38px]">
                 Categories
